@@ -9,6 +9,7 @@ import Modal from '../components/Modal'
 import DataTable from '../components/DataTable'
 import PaymentForm from '../components/PaymentForm'
 import CommandeForm from './CommandeForm'
+import FacturePrint, { FACTURE_SELECT } from '../components/FacturePrint'
 
 const SELECT = '*, client:clients(nom,telephone), assigne:profiles!assigne_a(nom), paiements(id,montant,mode,date)'
 
@@ -19,6 +20,7 @@ export default function Commandes() {
   const [form, setForm] = useState(null)      // { commande? }
   const [detail, setDetail] = useState(null)  // id
   const [paying, setPaying] = useState(null)  // commandeId
+  const [doc, setDoc] = useState(null)        // facture à afficher
 
   const { data, loading, error, reload } = useQuery(() => supabase.from('commandes').select(SELECT).order('created_at', { ascending: false }), [])
   const histo = useQuery(() => detail ? supabase.from('commande_historique').select('*, auteur:profiles!auteur_id(nom)').eq('commande_id', detail).order('created_at', { ascending: false }) : Promise.resolve({ data: [] }), [detail])
@@ -52,6 +54,16 @@ export default function Commandes() {
     if (e) return window.alert(e.message)
     setDetail(null); reload()
   }
+  const makeDoc = async (c, type) => {
+    let { data: ex } = await supabase.from('factures').select('id').eq('commande_id', c.id).eq('type', type).maybeSingle()
+    if (!ex) {
+      const ins = await supabase.from('factures').insert({ commande_id: c.id, client_id: c.client_id, type, total: c.total }).select('id').single()
+      if (ins.error) return window.alert(ins.error.message + ' — vérifiez que migration_factures.sql a été exécutée dans Supabase.')
+      ex = ins.data
+    }
+    const { data: full } = await supabase.from('factures').select(FACTURE_SELECT).eq('id', ex.id).single()
+    setDoc(full)
+  }
   const refresh = () => { reload(); histo.reload() }
 
   return (
@@ -81,13 +93,14 @@ export default function Commandes() {
           footer={<>
             {can(role, 'commandes_delete') && <Button variant="danger" icon="delete" onClick={() => remove(current)}>Supprimer</Button>}
             {can(role, 'commandes_update') && <Button variant="outline" icon="edit" onClick={() => setForm({ commande: current })}>Modifier</Button>}
+            {can(role, 'caisse') && <Button variant="outline" icon="description" onClick={() => makeDoc(current, 'proforma')}>Pro forma</Button>}
+            {can(role, 'caisse') && <Button variant="outline" icon="receipt" onClick={() => makeDoc(current, 'facture')}>Facture</Button>}
             {can(role, 'caisse') && solde(current) > 0 && <Button icon="payments" onClick={() => setPaying(current.id)}>Encaisser</Button>}
           </>}>
           <div className="flex flex-col gap-5">
             <div>
               <p className="font-semibold">{current.titre}</p>
               <p className="text-[13px] text-muted">{current.client?.nom || 'Sans client'}{current.categorie ? ` · ${current.categorie}` : ''}</p>
-              {current.notes && <p className="text-[13px] mt-2 whitespace-pre-wrap">{current.notes}</p>}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[13px]">
               <div><p className="text-muted">Total</p><p className="font-semibold tabular-nums">{fcfa(current.total)}</p></div>
@@ -119,6 +132,7 @@ export default function Commandes() {
           </div>
         </Modal>
       )}
+      {doc && <FacturePrint facture={doc} onClose={() => setDoc(null)} />}
       {form && <CommandeForm commande={form.commande} onClose={() => setForm(null)} onSaved={() => { setForm(null); refresh() }} />}
       {paying && <PaymentForm commandes={data} commandeId={paying} onClose={() => setPaying(null)} onSaved={() => { setPaying(null); refresh() }} />}
     </>

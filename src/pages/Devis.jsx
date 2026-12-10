@@ -9,6 +9,7 @@ import { Badge, Button, Empty, ErrorBox, Field, Icon, Input, PageHeader, Select 
 import Modal from '../components/Modal'
 import DataTable from '../components/DataTable'
 import CommandeForm from './CommandeForm'
+import DocLayout from '../components/DocLayout'
 
 const DEVIS_STATUTS = {
   brouillon: { label: 'Brouillon', tone: 'neutral' },
@@ -30,7 +31,7 @@ function DevisForm({ devis, onClose, onSaved }) {
   const clients = useQuery(() => supabase.from('clients').select('id,nom').order('nom'), [])
   const [f, setF] = useState({
     client_id: devis?.client_id || '', remise_pct: devis?.remise_pct ?? 0, tva_pct: devis?.tva_pct ?? 18,
-    validite: devis?.validite || '', statut: devis?.statut || 'brouillon'
+    validite: devis?.validite || '', objet: devis?.objet || '', statut: devis?.statut || 'brouillon'
   })
   const [lignes, setLignes] = useState(devis?.lignes?.length ? devis.lignes : [{ desc: '', qte: 1, pu: '' }])
   const [busy, setBusy] = useState(false)
@@ -44,7 +45,7 @@ function DevisForm({ devis, onClose, onSaved }) {
     setBusy(true)
     const row = {
       client_id: f.client_id || null, lignes: clean, remise_pct: Number(f.remise_pct) || 0, tva_pct: Number(f.tva_pct) || 0,
-      validite: f.validite || null, statut: f.statut, total_ht: t.ht, total_ttc: t.ttc
+      validite: f.validite || null, objet: f.objet.trim() || null, statut: f.statut, total_ht: t.ht, total_ttc: t.ttc
     }
     const { error } = devis ? await supabase.from('devis').update(row).eq('id', devis.id) : await supabase.from('devis').insert(row)
     setBusy(false)
@@ -65,6 +66,8 @@ function DevisForm({ devis, onClose, onSaved }) {
           </Field>
           <Field label="Validité du devis"><Input type="date" value={f.validite} onChange={(e) => setF({ ...f, validite: e.target.value })} /></Field>
         </div>
+
+        <Field label="Objet du devis"><Input value={f.objet} onChange={(e) => setF({ ...f, objet: e.target.value })} placeholder="Supports de communication" /></Field>
 
         <div className="flex flex-col gap-3">
           <span className="text-[13px] font-medium text-muted">Prestations</span>
@@ -100,27 +103,10 @@ function DevisForm({ devis, onClose, onSaved }) {
 function DevisPrint({ devis, onClose }) {
   const t = calc(devis.lignes, devis.remise_pct, devis.tva_pct)
   const doc = (
-    <div className="text-sm text-black">
-      <div className="flex justify-between items-start gap-4 mb-6">
-        <div><h2 className="font-headline font-bold text-2xl text-primary">{COMPANY.name}</h2><p>{COMPANY.address}</p><p>{COMPANY.phone}</p></div>
-        <div className="text-right"><h3 className="font-headline font-semibold text-xl">DEVIS</h3><p className="font-mono">{devis.numero}</p><p>Date : {fdate(devis.created_at)}</p>{devis.validite && <p>Valable jusqu'au {fdate(devis.validite)}</p>}</div>
-      </div>
-      <p className="mb-4"><span className="text-muted">Client :</span> <strong>{devis.client?.nom || '—'}</strong></p>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse mb-4">
-          <thead><tr className="bg-low text-left"><th className="p-2">Prestation</th><th className="p-2 text-right">Qté</th><th className="p-2 text-right">P.U.</th><th className="p-2 text-right">Total HT</th></tr></thead>
-          <tbody>{devis.lignes.map((l, i) => (
-            <tr key={i} className="border-b border-line"><td className="p-2">{l.desc}</td><td className="p-2 text-right tabular-nums">{l.qte}</td><td className="p-2 text-right tabular-nums">{fcfa(l.pu)}</td><td className="p-2 text-right tabular-nums">{fcfa(l.qte * l.pu)}</td></tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <div className="ml-auto w-full sm:w-72 flex flex-col gap-1 tabular-nums">
-        <div className="flex justify-between"><span>Sous-total HT</span><span>{fcfa(t.ht)}</span></div>
-        {devis.remise_pct > 0 && <div className="flex justify-between"><span>Remise ({devis.remise_pct} %)</span><span>-{fcfa(t.rem)}</span></div>}
-        <div className="flex justify-between"><span>TVA ({devis.tva_pct} %)</span><span>{fcfa(t.tva)}</span></div>
-        <div className="flex justify-between font-bold text-base border-t border-black pt-1"><span>Net à payer TTC</span><span>{fcfa(t.ttc)}</span></div>
-      </div>
-    </div>
+    <DocLayout title="Devis" numero={devis.numero} date={devis.created_at} client={devis.client?.nom}
+      objet={devis.objet || 'Supports de communication'} lignes={devis.lignes}
+      totals={{ ...t, remPct: devis.remise_pct, tvaPct: devis.tva_pct }} total={t.ttc} noun="le présent devis"
+      extra={devis.validite ? <p className="text-xs text-muted text-right mt-1">Valable jusqu'au {fdate(devis.validite)}</p> : null} />
   )
   return (
     <>
@@ -148,7 +134,7 @@ export default function Devis() {
     reload()
   }
   const send = async (d) => {
-    const msg = `Bonjour ${d.client?.nom || ''}, voici votre devis ${d.numero} de ${COMPANY.name} : ${fcfa(d.total_ttc)} TTC.`
+    const msg = `Bonjour ${d.client?.nom || ''}, voici votre devis ${d.numero} de ${COMPANY.name} : ${fcfa(d.total_ttc)}${Number(d.tva_pct) > 0 ? ' TTC' : ' (TVA non applicable)'}.`
     window.open(waLink(d.client?.telephone, msg), '_blank')
     if (d.statut === 'brouillon') { await supabase.from('devis').update({ statut: 'envoye' }).eq('id', d.id); reload() }
   }
@@ -168,15 +154,17 @@ export default function Devis() {
           { label: 'Date', render: (d) => fdate(d.created_at) },
           { label: 'Total TTC', align: 'right', render: (d) => fcfa(d.total_ttc) },
           { label: 'Statut', render: (d) => <Badge tone={DEVIS_STATUTS[d.statut].tone}>{DEVIS_STATUTS[d.statut].label}</Badge> },
-          { label: 'Actions', render: (d) => (
-            <div className="flex flex-wrap gap-1 justify-end">
-              <button type="button" title="Imprimer / PDF" onClick={() => setPrint(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="picture_as_pdf" /></button>
-              {d.client?.telephone && <button type="button" title="Envoyer par WhatsApp" onClick={() => send(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="send" /></button>}
-              {w && d.statut !== 'converti' && <button type="button" title="Convertir en commande" onClick={() => setConvert(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="shopping_bag" /></button>}
-              {w && <button type="button" title="Modifier" onClick={() => setForm(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="edit" /></button>}
-              {w && <button type="button" title="Supprimer" onClick={() => remove(d)} className="w-10 h-10 rounded hover:bg-error-container text-error"><Icon name="delete" /></button>}
-            </div>
-          ) }
+          {
+            label: 'Actions', render: (d) => (
+              <div className="flex flex-wrap gap-1 justify-end">
+                <button type="button" title="Imprimer / PDF" onClick={() => setPrint(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="picture_as_pdf" /></button>
+                {d.client?.telephone && <button type="button" title="Envoyer par WhatsApp" onClick={() => send(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="send" /></button>}
+                {w && d.statut !== 'converti' && <button type="button" title="Convertir en commande" onClick={() => setConvert(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="shopping_bag" /></button>}
+                {w && <button type="button" title="Modifier" onClick={() => setForm(d)} className="w-10 h-10 rounded hover:bg-container"><Icon name="edit" /></button>}
+                {w && <button type="button" title="Supprimer" onClick={() => remove(d)} className="w-10 h-10 rounded hover:bg-error-container text-error"><Icon name="delete" /></button>}
+              </div>
+            )
+          }
         ]} />
       {form && <DevisForm devis={form.id ? form : null} onClose={() => setForm(null)} onSaved={() => { setForm(null); reload() }} />}
       {print && <DevisPrint devis={print} onClose={() => setPrint(null)} />}

@@ -22,7 +22,7 @@ export default function Login() {
     <div className="min-h-[100dvh] flex items-center justify-center p-4 pt-safe pb-safe">
       <div className="w-full max-w-sm bg-card border border-line rounded-md p-6 flex flex-col gap-5">
         <div className="flex flex-col items-center gap-3 text-center">
-          <img src="/icons/icon-192.png" alt="G PRINT" className="w-16 h-16 rounded-md" />
+          <img src="/logo.png" alt="G PRINT" className="h-14 w-auto bg-white rounded-md px-2 py-1" />
           <div>
             <h1 className="font-headline font-semibold text-xl">Connexion à votre espace</h1>
             <p className="text-[13px] text-muted mt-1">Pilotage atelier, devis, caisse et stocks en FCFA</p>

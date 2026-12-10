@@ -8,6 +8,8 @@ import { inRange, periodRange } from '../lib/stats'
 import { Badge, Button, Empty, ErrorBox, Icon, Kpi, PageHeader, Card } from '../components/UI'
 import DataTable from '../components/DataTable'
 import PaymentForm from '../components/PaymentForm'
+import FacturePrint, { FACTURE_SELECT } from '../components/FacturePrint'
+import { fdate } from '../lib/format'
 
 const ICONS = { wave: 'smartphone', orange_money: 'phone_android', especes: 'payments', virement: 'account_balance' }
 
@@ -17,6 +19,8 @@ export default function Caisse() {
   const pay = useQuery(() => supabase.from('paiements').select('*, commande:commandes(numero, client:clients(nom))').order('date', { ascending: false }), [])
   const cmd = useQuery(() => supabase.from('commandes').select('id,numero,titre,total,statut,created_at,client:clients(nom),paiements(montant)').neq('statut', 'annulee'), [])
 
+  const fac = useQuery(() => supabase.from('factures').select(FACTURE_SELECT).order('created_at', { ascending: false }), [])
+  const [doc, setDoc] = useState(null)
   const month = periodRange('month')
   const monthPays = pay.data.filter((p) => inRange(p.date, month))
   const total = monthPays.reduce((a, p) => a + Number(p.montant), 0)
@@ -66,7 +70,18 @@ export default function Caisse() {
           { label: 'Payé / Total', align: 'right', render: (c) => `${fcfa(paye(c))} / ${fcfa(c.total)}` },
           { label: 'Reste', align: 'right', render: (c) => <span className="text-error font-medium">{fcfa(solde(c))}</span> }
         ]} />
-      {paying && <PaymentForm commandes={cmd.data} onClose={() => setPaying(false)} onSaved={() => { setPaying(false); reload() }} />}
+      <h2 className="font-headline font-semibold text-lg mt-8 mb-3">Factures & pro forma</h2>
+      <DataTable loading={fac.loading} rows={fac.data} onRowClick={(f) => setDoc(f)}
+        empty={<Empty icon="receipt" title="Aucune facture" hint="Ouvrez une commande puis appuyez sur « Facture » ou « Pro forma »." />}
+        columns={[
+          { label: 'N° pièce', primary: true, render: (f) => <span className="font-mono text-[13px] text-primary">{f.numero}</span> },
+          { label: 'Client', render: (f) => f.client?.nom || '—' },
+          { label: 'Type', render: (f) => <Badge tone={f.type === 'proforma' ? 'warning' : 'primary'}>{f.type === 'proforma' ? 'Pro forma' : 'Facture'}</Badge> },
+          { label: 'Date', render: (f) => fdate(f.created_at) },
+          { label: 'Payé / Total', align: 'right', render: (f) => `${fcfa(paye(f.commande || { paiements: [] }))} / ${fcfa(f.total)}` }
+        ]} />
+      {doc && <FacturePrint facture={doc} onClose={() => setDoc(null)} />}
+      {paying && <PaymentForm commandes={cmd.data} onClose={() => setPaying(false)} onSaved={() => { setPaying(false); reload(); fac.reload() }} />}
     </>
   )
 }

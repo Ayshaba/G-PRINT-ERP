@@ -23,13 +23,14 @@ export default function Production() {
     await supabase.from('commande_historique').insert({ commande_id: c.id, message: `Statut passé à « ${STATUTS[statut].label} »` })
     reload()
   }
+  const extras = [...new Set(data.map((c) => c.categorie).filter((x) => x && !CATEGORIES_PRESTATION.includes(x)))]
   const rows = data.filter((c) => cat === 'all' || c.categorie === cat)
 
   return (
     <>
       <PageHeader title="Production atelier" subtitle="De la réception à la livraison — les 12 pôles de prestations" />
       <div className="mb-4">
-        <Chips value={cat} onChange={setCat} options={[{ value: 'all', label: `Toutes (${data.length})` }, ...CATEGORIES_PRESTATION.map((c) => ({ value: c, label: c }))]} />
+        <Chips value={cat} onChange={setCat} options={[{ value: 'all', label: `Toutes (${data.length})` }, ...[...CATEGORIES_PRESTATION, ...extras].map((c) => ({ value: c, label: c }))]} />
       </div>
       <ErrorBox>{error}</ErrorBox>
       {loading ? <Loading /> : (

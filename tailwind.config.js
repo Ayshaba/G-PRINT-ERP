@@ -1,18 +1,39 @@
 /** @type {import('tailwindcss').Config} */
+// Les couleurs lisent des variables CSS (index.css) : clair / sombre sans changer les classes.
+const c = (n) => `rgb(var(--${n}) / <alpha-value>)`
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        primary: '#004023', 'primary-container': '#0D5935', 'on-primary': '#FFFFFF',
-        secondary: '#934B00', 'secondary-container': '#FFDCC5',
-        tertiary: '#602228', 'tertiary-container': '#FFDADA',
-        error: '#BA1A1A', 'error-container': '#FFDAD6',
-        success: '#15803D', 'success-container': '#DCFCE7', 'on-success-container': '#14532D',
-        warning: '#B45309', 'warning-container': '#FEF3C7', 'on-warning-container': '#78350F',
-        info: '#0369A1', 'info-container': '#E0F2FE', 'on-info-container': '#0C4A6E',
-        surface: '#F8F9FF', card: '#FFFFFF', low: '#EFF4FF', container: '#E6EEFF',
-        ink: '#0D1C2E', muted: '#404942', outline: '#707971', line: '#BFC9BF', variant: '#DBE5DB'
+        'primary': c('primary'),
+        'primary-container': c('primary-container'),
+        'on-primary': c('on-primary'),
+        'secondary': c('secondary'),
+        'secondary-container': c('secondary-container'),
+        'tertiary': c('tertiary'),
+        'tertiary-container': c('tertiary-container'),
+        'error': c('error'),
+        'error-container': c('error-container'),
+        'success': c('success'),
+        'success-container': c('success-container'),
+        'on-success-container': c('on-success-container'),
+        'warning': c('warning'),
+        'warning-container': c('warning-container'),
+        'on-warning-container': c('on-warning-container'),
+        'info': c('info'),
+        'info-container': c('info-container'),
+        'on-info-container': c('on-info-container'),
+        'surface': c('surface'),
+        'card': c('card'),
+        'low': c('low'),
+        'container': c('container'),
+        'ink': c('ink'),
+        'muted': c('muted'),
+        'outline': c('outline'),
+        'line': c('line'),
+        'variant': c('variant')
       },
       borderRadius: { sm: '4px', DEFAULT: '8px', md: '12px', lg: '16px' },
       fontFamily: {

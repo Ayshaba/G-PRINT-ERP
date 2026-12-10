@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from '../components/Modal'
-import { Button, ErrorBox, Field, Input, Select, Textarea } from '../components/UI'
+import { Button, ErrorBox, Field, Input, Select } from '../components/UI'
 import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/useQuery'
 import { CATEGORIES_PRESTATION, PRIORITES, STATUTS, toLocalInput } from '../lib/format'
@@ -18,7 +18,6 @@ export default function CommandeForm({ commande, prefill = {}, onClose, onSaved 
     statut: c?.statut || 'attente_bat',
     date_livraison: toLocalInput(c?.date_livraison),
     total: c?.total ?? prefill.total ?? '',
-    notes: c?.notes || '',
     devis_id: c?.devis_id || prefill.devis_id || null
   })
   const [busy, setBusy] = useState(false)
@@ -32,12 +31,12 @@ export default function CommandeForm({ commande, prefill = {}, onClose, onSaved 
       client_id: f.client_id || null, titre: f.titre.trim(), categorie: f.categorie || null,
       assigne_a: f.assigne_a || null, priorite: f.priorite, statut: f.statut,
       date_livraison: f.date_livraison ? new Date(f.date_livraison).toISOString() : null,
-      total: Number(f.total) || 0, notes: f.notes || null, devis_id: f.devis_id
+      total: Number(f.total) || 0, devis_id: f.devis_id
     }
     setBusy(true)
     let error
     if (c) {
-      ;({ error } = await supabase.from('commandes').update(row).eq('id', c.id))
+      ; ({ error } = await supabase.from('commandes').update(row).eq('id', c.id))
       if (!error && c.statut !== row.statut) {
         await supabase.from('commande_historique').insert({ commande_id: c.id, message: `Statut passé à « ${STATUTS[row.statut].label} »` })
       }
@@ -63,11 +62,9 @@ export default function CommandeForm({ commande, prefill = {}, onClose, onSaved 
         </Field>
         <Field label="Prestation / description"><Input value={f.titre} onChange={set('titre')} placeholder="Ex. 4 Kakemonos + 2 000 Flyers A5" /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Pôle de production">
-            <Select value={f.categorie} onChange={set('categorie')}>
-              <option value="">—</option>
-              {CATEGORIES_PRESTATION.map((x) => <option key={x}>{x}</option>)}
-            </Select>
+          <Field label="Pôle de production" hint="Choisissez dans la liste ou écrivez votre propre produit.">
+            <Input list="poles" value={f.categorie} onChange={set('categorie')} placeholder="Choisir ou écrire…" />
+            <datalist id="poles">{CATEGORIES_PRESTATION.map((x) => <option key={x} value={x} />)}</datalist>
           </Field>
           <Field label="Assigné à">
             <Select value={f.assigne_a} onChange={set('assigne_a')}>
@@ -84,7 +81,6 @@ export default function CommandeForm({ commande, prefill = {}, onClose, onSaved 
           <Field label="Livraison prévue"><Input type="datetime-local" value={f.date_livraison} onChange={set('date_livraison')} /></Field>
           <Field label="Montant total (FCFA)"><Input type="number" inputMode="numeric" min="0" value={f.total} onChange={set('total')} /></Field>
         </div>
-        <Field label="Notes"><Textarea value={f.notes} onChange={set('notes')} /></Field>
         <ErrorBox>{err}</ErrorBox>
       </div>
     </Modal>

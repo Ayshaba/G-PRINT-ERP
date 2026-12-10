@@ -124,19 +124,19 @@ export default function Dashboard() {
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div><h2 className="font-headline font-semibold text-lg">Chiffre d'affaires vs Dépenses</h2><p className="text-[13px] text-muted">6 derniers mois, en FCFA</p></div>
                 <div className="flex gap-3 text-xs font-medium">
-                  <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-primary-container" />CA</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-primary" />CA</span>
                   <span className="inline-flex items-center gap-1.5 text-muted"><span className="w-3 h-3 rounded-sm bg-variant" />Dépenses</span>
                 </div>
               </div>
               <svg viewBox="0 0 640 220" className="w-full h-52" role="img" aria-label="CA et dépenses sur 6 mois">
-                <line x1="8" y1="190" x2="632" y2="190" stroke="#BFC9BF" />
+                <line x1="8" y1="190" x2="632" y2="190" className="stroke-line" />
                 {s.months.map((m, i) => {
                   const x = 20 + i * 104, h1 = (m.ca / maxV) * 160, h2 = (m.dep / maxV) * 160
                   return (
                     <g key={m.label + i}>
-                      <rect x={x} y={190 - h1} width="34" height={Math.max(h1, 0)} rx="4" fill="#0D5935" />
-                      <rect x={x + 38} y={190 - h2} width="34" height={Math.max(h2, 0)} rx="4" fill="#DBE5DB" />
-                      <text x={x + 36} y="210" textAnchor="middle" fill="#404942" fontSize="12">{m.label}</text>
+                      <rect x={x} y={190 - h1} width="34" height={Math.max(h1, 0)} rx="4" className="fill-primary" />
+                      <rect x={x + 38} y={190 - h2} width="34" height={Math.max(h2, 0)} rx="4" className="fill-variant" />
+                      <text x={x + 36} y="210" textAnchor="middle" className="fill-muted" fontSize="12">{m.label}</text>
                     </g>
                   )
                 })}

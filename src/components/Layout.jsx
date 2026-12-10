@@ -16,7 +16,19 @@ function useInstall() {
   return { standalone, ios, canPrompt: Boolean(evt), prompt: () => evt?.prompt() }
 }
 
+function useTheme() {
+  const [dark, setDark] = useState(document.documentElement.classList.contains('dark'))
+  const toggle = () => {
+    const next = !dark
+    document.documentElement.classList.toggle('dark', next)
+    try { localStorage.setItem('theme', next ? 'dark' : 'light') } catch (e) { /* ignore */ }
+    setDark(next)
+  }
+  return { dark, toggle }
+}
+
 export default function Layout() {
+  const theme = useTheme()
   const { profile, role, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
@@ -36,8 +48,7 @@ export default function Layout() {
         <div className="flex flex-col gap-5 p-4 overflow-y-auto">
           <div className="flex items-center justify-between px-2 pt-1">
             <div className="flex items-center gap-2.5">
-              <img src="/icons/icon-192.png" alt="" className="w-9 h-9 rounded" />
-              <span className="font-headline font-bold text-lg text-primary">G PRINT</span>
+              <img src="/logo.png" alt="G PRINT" className="h-9 w-auto bg-white rounded px-1.5 py-1" />
             </div>
             <button type="button" className="lg:hidden w-10 h-10 rounded hover:bg-low text-muted" onClick={() => setOpen(false)} aria-label="Fermer le menu"><Icon name="close" /></button>
           </div>
@@ -65,6 +76,9 @@ export default function Layout() {
           {!install.standalone && install.ios && (
             <p className="text-xs text-muted px-1">Sur iPhone : Partager <Icon name="ios_share" size={14} /> puis « Sur l'écran d'accueil ».</p>
           )}
+          <button type="button" onClick={theme.toggle} className="flex items-center gap-2 px-3 min-h-[44px] rounded text-sm font-medium text-muted hover:bg-low hover:text-ink">
+            <Icon name={theme.dark ? 'light_mode' : 'dark_mode'} size={18} /> {theme.dark ? 'Mode clair' : 'Mode sombre'}
+          </button>
           <div className="flex items-center gap-2.5 px-2 py-1.5 rounded bg-low">
             <div className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center text-[13px] font-semibold shrink-0">{initials}</div>
             <div className="min-w-0 flex-1">
